@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multi-Consult · 实验工作台</title><link rel="stylesheet" href="/app.css"><script defer src="/app.js"></script></head>
+<body><header><div><b><i></i>Multi-Consult</b><span>实验工作台</span><small id="ready">正在连接本地服务</small></div></header>
+<main>
+<aside>
+<section><h3>手动评议</h3><p class="sub">通过现有聊天窗口交换提案，无需接口密钥。</p><button id="new">＋ 新建评议</button></section>
+<section><h3>模型接入</h3><div id="models"></div><p class="sub">仅检测配置。联网评议通过本机命令行发起。</p></section>
+<section><h3>合成验证</h3><div class="sub">12 景 · 正则化逆滤波</div>
+<form id="demo"><label>随机种子<input name="seed" type="number" min="0" max="999999" value="42" required></label>
+<label>正则系数<input name="k" type="number" min="0.001" max="0.5" step="0.001" value="0.04" required></label>
+<button id="start" type="submit">运行离线验证</button></form><p class="sub">重复参数将读取已验收的记录。试试 0.005，观察噪声放大的影响。</p></section>
+<section><h3>运行历史<button id="refresh" title="刷新">刷新</button></h3><div id="runs"></div></section>
+</aside><article><section id="briefPanel" hidden><h2>新建手动评议</h2><p>写明研究问题、可用数据、对照与停止条件。请先移除敏感内容。</p><form id="briefForm"><textarea id="brief" rows="5" maxlength="10000" required placeholder="例如，如何验证图像细节的改善与整体亮度无关？"></textarea><button type="submit">生成三份独立任务</button>　<button type="button" id="cancel">取消</button></form></section><div id="error" role="alert"></div><div id="workspace"><h1>开始第一轮验证</h1><p>运行合成验证，或通过命令行提交三方评议。</p></div></article>
+</main><footer>Multi-Consult　/　数据保存在本机　·　演示不调用模型，不访问实验设备</footer></body></html>

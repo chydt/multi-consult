@@ -1,0 +1,5 @@
+-r requirements.txt
+langgraph>=1,<2
+mlflow>=3,<4
+optuna>=4,<5
+peer-consult
