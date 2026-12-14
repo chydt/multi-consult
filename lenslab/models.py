@@ -9,7 +9,6 @@ import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
 from . import common as c
 
@@ -17,6 +16,7 @@ ROLES = ("claude", "codex", "gemini")
 ENV = {"claude": ("ANTHROPIC_API_KEY", "CLAUDE_MODEL"),
        "codex": ("OPENAI_API_KEY", "OPENAI_MODEL"),
        "gemini": ("GEMINI_API_KEY", "GEMINI_MODEL")}
+HOLD = ("leakage", "unfair_baseline", "metric_error", "off_anchor")
 WEIGHTS = [30, 25, 20, 15, 10]
 
 
@@ -114,7 +114,7 @@ def peer(role, prompt):
 def query(key, role, tag, prompt, validator, fixture=None):
     spec = c.get(key)["spec"]
     path = c.folder(key) / "calls" / (tag + "-" + role + ".json")
-    marker = c.digest([role, prompt, spec["models"][role]])
+    marker = c.digest([tag, role, prompt, spec["models"][role]])
     if path.exists():
         record = c.read(path)
         if record["request_hash"] != marker or record["answer_hash"] != c.digest(record["answer"]):
@@ -161,6 +161,8 @@ def review_result(obj, ids):
             raise ValueError("每项分数必须为 0、1 或 2")
         if type(item.get("hold")) is not bool:
             raise ValueError("缺少待核查标记")
+        if item["hold"] and item.get("hold_type") not in HOLD:
+            raise ValueError("缺少有效阻断类别 hold_type")
         clean[label] = dict(reason, hold=item["hold"], scores=scores,
                             total=sum(a*b for a, b in zip(scores, WEIGHTS))/2)
     return clean

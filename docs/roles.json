@@ -1,0 +1,9 @@
+{
+  "main": "claude",
+  "challenge": "codex",
+  "alternative": "gemini",
+  "writer": "claude",
+  "auditor": "codex",
+  "analyst": "gemini",
+  "checker": "codex"
+}

@@ -1,0 +1,13 @@
+{
+  "anchor": "合成图像恢复 · 正则化逆滤波",
+  "control": "base",
+  "candidate": "candidate",
+  "other_arms": [],
+  "scenes": 12,
+  "min_gain_db": 0.2,
+  "damage_db": 0.1,
+  "max_damaged": 2,
+  "gpu_hours": 0,
+  "max_checks": 1,
+  "rebuttal": false
+}

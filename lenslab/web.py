@@ -56,7 +56,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.send({"error": "not found"}, code=404)
 
     def do_POST(self):
-        if not self.allowed() or self.path not in ("/api/demo", "/api/plan", "/api/reply") or self.headers.get("X-Multi-Consult") != "local":
+        if not self.allowed() or self.path not in ("/api/demo", "/api/plan", "/api/reply", "/api/freeze") or self.headers.get("X-Multi-Consult") != "local":
             return self.send({"error": "拒绝请求"}, code=403)
         if not gate.acquire(blocking=False):
             return self.send({"error": "已有一个任务正在运行"}, code=409)
@@ -69,7 +69,14 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("需要对象格式")
             from . import relay
             if self.path == "/api/plan":
-                return self.send({"id": relay.start(params.get("brief"))})
+                return self.send({"id": relay.start(params.get("brief"), params.get("scope"))})
+            if self.path == "/api/freeze":
+                from . import registration
+                key = params.get("id")
+                if params.get("approve") is not True or c.verified(key)["mode"] != "manual":
+                    raise ValueError("只允许明确确认当前手动评议")
+                registration.freeze(key, params.get("choice"), params.get("reason", ""))
+                return self.send({"id": key})
             if self.path == "/api/reply":
                 key = relay.submit(params.get("id"), params.get("hash"), params.get("text"))
                 return self.send({"id": key})

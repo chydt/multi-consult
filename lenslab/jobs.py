@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from . import common as c
-from . import council, models
+from . import council, models, protocol, registration
 
 
 def demo(seed=42, regularizer=.04, engine="native"):
@@ -19,21 +19,46 @@ def demo(seed=42, regularizer=.04, engine="native"):
                        "seed": seed, "regularizer": regularizer})
 
 
-def paired(paths, count):
-    if len(paths) != 3 or not 1 <= count <= 5000:
-        raise ValueError("要求三份清单和明确的场景总数")
-    files = [str(Path(p).resolve(strict=True)) for p in paths]
-    if len(set(files)) != 3:
-        raise ValueError("三份输入清单必须独立")
-    return c.register({"kind": "paired", "mode": "offline", "count": count,
-                       "task": "已保存的开发集输出配对评价", "files": files,
-                       "checksums": [c.sha(x) for x in files], "engine": "native",
-                       "call_limit": 0, "models": {}})
+def paired(paths, count, plan=None, check_note=""):
+    if len(paths) != 3:
+        raise ValueError("要求三份清单")
+    return multi({"base": paths[0], "candidate": paths[1]}, paths[2], "base", count, plan, check_note)
+
+
+def multi(arms, reference, control, count, plan=None, check_note=""):
+    """The first non-control arm is the primary candidate, also locked for unscoped runs."""
+    protocol.integer(count, "场景数", 1, 5000)
+    if control not in arms:
+        raise ValueError("请选择清单内的对照组")
+    names = protocol.arm_names([control] + [k for k in arms if k != control])
+    if plan is None and check_note:
+        raise ValueError("--check-note 须与 --plan 同用")
+    link = registration.bind(plan, names, count, check_note) if plan is not None else {}
+    paths = [Path(x).resolve(strict=True) for x in [*(arms[n] for n in names), reference]]
+    if any(a.samefile(b) for i, a in enumerate(paths) for b in paths[:i]):
+        raise ValueError("各组与参考清单必须独立")
+    if link.get("cohort"):
+        with paths[0].open(encoding="utf-8-sig", newline="") as f:
+            ids = [row.get("sample_id") or "" for row in csv.DictReader(f)]
+        if c.digest(sorted(ids)) != link["cohort"]["ids"]:
+            raise ValueError("场景编号集合与预注册不符")
+    key = c.register({"kind": "paired", "mode": "offline", "count": count,
+                      "task": "已保存的开发集输出配对评价", "files": list(map(str, paths)),
+                      "arm_names": names, "checksums": [c.sha(x) for x in paths], "engine": "native",
+                      "call_limit": 0, "models": {}, **link})
+    return key
 
 
 def checked_summary(key):
     path = c.folder(key)
     seal = c.read(path / "seal.json")
+    spec = c.get(key)["spec"]
+    if "arm_names" in spec:
+        c.anchor(key, "evaluation", seal)
+    if spec.get("plan"):
+        c.anchor(spec["plan"], "measurement", key)
+        if c.digest(registration.read(spec["plan"])) != spec["approval"]:
+            raise ValueError("预注册已改变")
     if set(seal) != {"scenes.csv", "metrics.json"} or any(
             c.sha(path/n) != expected for n, expected in seal.items()):
         raise ValueError("评价产物校验失败，请保留现场再核对")
@@ -61,6 +86,10 @@ def run(key):
         d = c.folder(key)
         if spec["kind"] not in ("paired", "demo"):
             raise ValueError("不允许执行此类任务")
+        if spec.get("plan"):
+            c.anchor(spec["plan"], "measurement", key)
+            if c.digest(registration.read(spec["plan"])) != spec["approval"]:
+                raise ValueError("预注册已改变")
         if c.get(key)["status"] == "done":
             return checked_summary(key)
         if c.get(key)["status"] == "evaluating" and not (d / "seal.json").exists():
@@ -105,16 +134,20 @@ def detail(key):
     state = c.get(key)
     d = c.folder(key)
     spec = state.pop("spec")
-    state.update({k: spec[k] for k in ("kind", "mode", "seed", "regularizer", "count", "parent")
+    state.update({k: spec[k] for k in ("kind", "mode", "seed", "regularizer", "count", "parent", "scope", "plan", "call_limit", "roles")
                   if k in spec})
     with c.db() as con:
         state["events"] = [dict(r) for r in con.execute(
             "SELECT * FROM events WHERE id=? ORDER BY rowid", (key,))]
+    if spec["kind"] == "council":
+        state["question"] = spec["task"]
     if spec["mode"] == "manual":
         from .relay import pending
         state["pending"] = pending(key)
     if (d/"council.json").exists():
         state["council"] = c.read(d/"council.json")
+        if (d/"preregistration.json").is_file():
+            state["registration"] = registration.read(key)
     if state["status"] == "done":
         state["metrics"] = checked_summary(key)
         with (d/"scenes.csv").open(encoding="utf-8") as f:

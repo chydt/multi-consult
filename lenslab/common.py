@@ -80,6 +80,8 @@ def register(spec):
     spec = {**spec, "source_hash": fingerprint(), "python": sys.version.split()[0]}
     key = digest(spec)[:20]
     now = int(time.time())
+    if spec.get("plan") and spec["kind"] == "paired":
+        anchor(spec["plan"], "measurement", key, create=True)
     with db() as con:
         con.execute("INSERT OR IGNORE INTO runs VALUES(?,?,?,?,?,?,0)",
                     (key, encode(spec), "created", now, now, ""))
@@ -147,3 +149,17 @@ def verified(key):
     if fingerprint() != spec["source_hash"]:
         raise ValueError("代码已变更，请创建新任务")
     return spec
+
+
+def anchor(key, name, value, *, create=False):
+    """Pin a single immutable artifact in the local registry, including across retries."""
+    checksum = digest(value)
+    with db() as con:
+        con.execute("""CREATE TABLE IF NOT EXISTS anchors (
+            id TEXT, name TEXT, digest TEXT, PRIMARY KEY(id,name))""")
+        if create:
+            con.execute("INSERT OR IGNORE INTO anchors VALUES(?,?,?)", (key, name, checksum))
+        row = con.execute("SELECT digest FROM anchors WHERE id=? AND name=?", (key, name)).fetchone()
+        if not row or row[0] != checksum:
+            raise ValueError(f"{name} 与首次登记不一致，变更需要新建任务")
+    return checksum

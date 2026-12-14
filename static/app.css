@@ -5,3 +5,13 @@ section,.card{background:white;border:1px solid #dce5e7;padding:20px;border-radi
 #chart{display:block;width:100%;height:200px}.key{display:flex;gap:13px}.key span:before{content:"";display:inline-block;background:currentColor;width:8px;height:8px;border-radius:2px;margin-right:6px}.scroll{overflow:auto;max-height:340px}table{width:100%;border-collapse:collapse;text-align:right;font-size:13px;white-space:nowrap}th,td{padding:8px 10px;border-bottom:1px solid #e5eaed}th{color:#536674;background:#f1f5f6;position:sticky;top:0}td:first-child,th:first-child{text-align:left}details{margin:11px 0}summary{font-weight:600;cursor:pointer}.trail div{border-left:2px solid #b5d6cd;padding-left:14px;margin:8px 0}footer{padding-top:18px;padding-bottom:40px}
 @media(max-width:950px){main{grid-template-columns:210px minmax(0,1fr);gap:15px;padding:15px}.stats{grid-template-columns:1fr 1fr}.grid{display:block}header>div,footer{padding-left:16px;padding-right:16px}}
 @media(max-width:700px){main{display:flex;flex-direction:column}article,aside{width:100%}article{order:-1}.top,header>div{flex-wrap:wrap;gap:5px}header span{display:none}h1{font-size:22px}.stats strong{font-size:21px}section,.card,.stats section{padding:12px}.key{font-size:12px}header small{font-size:11px}.flex{flex-wrap:wrap}header b{font-size:18px}}
+
+fieldset{padding:5px 0;border:0;min-width:0;margin:0}.formgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px}
+.check{display:flex;align-items:center;gap:9px;font-weight:600}.check input{width:auto;margin:0;accent-color:#007767}
+.formgrid select{width:100%;display:block;padding:6px;margin-top:4px}button.accent{background:#016f61;color:white;padding:8px 17px;border:1px solid #016f61}
+button.accent:hover{background:#00574b}.scope{border-left:4px solid #098472}.scope p{margin:7px auto}
+.scope h2{margin-bottom:4px}.scope .rule{background:#f0f6f5;padding:10px 14px;border-radius:6px}
+.grid .card,.grid>*{min-width:0}.tag{overflow-wrap:anywhere}summary{overflow-wrap:anywhere}#workspace details p{margin-top:6px}
+.scope form{padding-top:8px;border-top:1px solid #dce5e7;margin-top:12px}.scope li{overflow-wrap:anywhere}
+@media(max-width:1000px){.formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.formgrid{grid-template-columns:minmax(0,1fr)}}
